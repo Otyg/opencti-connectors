@@ -55,6 +55,7 @@ def _term_pattern(term: str) -> re.Pattern[str]:
 
 
 def _entity_terms(entity: dict[str, Any], minimum_length: int) -> tuple[str, ...]:
+    is_country = entity.get("entity_type") == "Country"
     values: list[Any] = [
         entity.get("name"),
         entity.get("observable_value"),
@@ -70,6 +71,9 @@ def _entity_terms(entity: dict[str, Any], minimum_length: int) -> tuple[str, ...
             continue
         value = value.strip()
         if len(value) < minimum_length:
+            continue
+        # Two- and three-letter country codes can be ordinary words (AND, ARE).
+        if is_country and re.fullmatch(r"[a-z]{2,3}", _normalized(value)):
             continue
         unique.setdefault(_normalized(value), value)
     return tuple(unique.values())

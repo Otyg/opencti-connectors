@@ -23,6 +23,8 @@ observable and the Europe Location, when those records exist in OpenCTI.
 - Identifier-like aliases tolerate whitespace, hyphens and underscores between
   letter and number groups, so `APT29` also matches `APT 29`.
 - Names shorter than `ENRICH_RSS_MINIMUM_NAME_LENGTH` are ignored by default.
+- For countries, two- and three-letter terms are always excluded from matching.
+  This prevents country codes such as `AND` and `ARE` from matching ordinary words.
 - Existing target STIX IDs are reused; rerunning the connector does not create
   duplicate entities or relationships.
 - Matched objects are added to the report's contents, where OpenCTI lists them

@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock
 
+import pytest
 from connector.entity_matcher import OpenCTIEntityMatcher
 
 
@@ -83,6 +84,46 @@ def test_uses_word_boundaries_and_ignores_short_aliases():
     )
 
     assert matches == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("The servers are affected and need updates.", set()),
+        ("THE SERVERS ARE AFFECTED AND NEED UPDATES.", set()),
+        (
+            "Servers in Andorra and the United Arab Emirates are affected.",
+            {"Andorra", "United Arab Emirates"},
+        ),
+        (
+            "Servers in the Principality of Andorra are affected.",
+            {"Principality of Andorra"},
+        ),
+    ],
+)
+def test_country_matching_ignores_short_codes_but_keeps_names(text, expected):
+    api = MagicMock()
+    api.stix_domain_object.list.return_value = [
+        {
+            "id": "andorra",
+            "standard_id": "location--aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "entity_type": "Country",
+            "name": "Andorra",
+            "x_opencti_aliases": ["AND", "AD", "Principality of Andorra"],
+        },
+        {
+            "id": "emirates",
+            "standard_id": "location--bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "entity_type": "Country",
+            "name": "United Arab Emirates",
+            "x_opencti_aliases": ["ARE", "AE"],
+        },
+    ]
+    api.stix_cyber_observable.list.return_value = []
+
+    matches = build_matcher(api).find_candidates(text, "report--x", max_matches=10)
+
+    assert {term for _, term in matches} == expected
 
 
 def test_catalog_is_cached_and_match_limit_is_enforced():
