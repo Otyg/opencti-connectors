@@ -171,7 +171,7 @@ class ReportProcessor(BaseEnrichmentProcessor[ConnectorSettings]):
     def transform(
         self, data: list[EntityMatch], message: EnrichmentMessage
     ) -> list[BaseIdentifiedObject | dict[str, Any]]:
-        """Create deterministic report-to-entity relations for all matches."""
+        """Create relations and add matched entities to the report's contents."""
         if not data:
             return []
 
@@ -197,6 +197,17 @@ class ReportProcessor(BaseEnrichmentProcessor[ConnectorSettings]):
                     markings=[tlp_marking],
                 )
             )
+        report = message.stix_entity.model_dump()
+        existing_refs = report.get("object_refs") or []
+        object_refs = list(
+            dict.fromkeys(
+                [*existing_refs, *(match.candidate.standard_id for match in data)]
+            )
+        )
+        if object_refs != existing_refs:
+            # A relationship pointing back to this report would create a cycle
+            # in the STIX bundle if the report also referenced that relationship.
+            objects.append({**report, "object_refs": object_refs})
         return objects
 
     @staticmethod

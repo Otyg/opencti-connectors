@@ -7,7 +7,7 @@ from connector.enrichment_processors import ReportProcessor
 from connector.enrichment_processors.report_processor import is_rss_report, report_text
 from connector.entity_matcher import EntityCandidate, EntityMatch
 from connectors_sdk import BaseEnrichmentProcessor
-from connectors_sdk.connectors._stix_conversion import to_stix_dict
+from connectors_sdk.connectors.internal_enrichment._bundle_manager import BundleManager
 from connectors_sdk.models import Relationship, TLPMarking
 from connectors_sdk.models.enums import TLPLevel
 from pycti.utils.opencti_stix2_splitter import OpenCTIStix2Splitter
@@ -107,10 +107,26 @@ def test_transform_creates_deterministic_relations_to_existing_entities(
         ),
     ]
 
+    original_ref = "tool--eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+    original_refs = [original_ref, apt.standard_id]
+    original_report = report_message.stix_entity.model_copy(
+        update={"object_refs": original_refs},
+    )
+    report_message = report_message.model_copy(update={"stix_entity": original_report})
     objects = processor.transform(matches, report_message)
     relationships = [obj for obj in objects if isinstance(obj, Relationship)]
-    existing_entities = [obj for obj in objects if isinstance(obj, dict)]
+    [report] = [
+        obj for obj in objects if isinstance(obj, dict) and obj["type"] == "report"
+    ]
+    existing_entities = [
+        obj for obj in objects if isinstance(obj, dict) and obj["type"] != "report"
+    ]
 
+    assert report == {
+        **original_report.model_dump(),
+        "object_refs": [original_ref, apt.standard_id, cve.standard_id],
+    }
+    assert original_report.object_refs == original_refs
     assert len(relationships) == 2
     assert {relationship.target.id for relationship in relationships} == {
         apt.standard_id,
@@ -175,10 +191,10 @@ def test_transform_inherits_the_reports_highest_tlp(processor, report_message):
     assert relationship.markings == [marking]
 
 
-def test_real_pycti_cleanup_keeps_relation_to_existing_entity(
+def test_real_pycti_cleanup_keeps_report_membership_and_direct_relationship(
     processor, report_message
 ):
-    """The target copy makes the relation consistent for SDK bundle cleanup."""
+    """Keep both links after SDK bundle replacement and pycti cleanup."""
     cve = candidate(
         "CVE-2026-12345",
         "vulnerability--bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -199,22 +215,23 @@ def test_real_pycti_cleanup_keeps_relation_to_existing_entity(
     )
     new_objects = processor.transform([match], report_message)
     relationship = next(obj for obj in new_objects if isinstance(obj, Relationship))
+    bundle_manager = BundleManager(
+        MagicMock(), {"stix_objects": report_message.stix_objects}
+    )
     bundle = {
         "type": "bundle",
         "id": "bundle--22222222-2222-4222-8222-222222222222",
-        "objects": [
-            report_message.stix_objects[0],
-            *(to_stix_dict(obj) for obj in new_objects),
-        ],
+        "objects": bundle_manager._update_original_bundle(new_objects),
     }
 
     _, _, chunks = OpenCTIStix2Splitter().split_bundle_with_expectations(
         bundle=json.dumps(bundle),
         cleanup_inconsistent_bundle=True,
     )
-    retained_ids = {
-        obj["id"] for chunk in chunks for obj in json.loads(chunk)["objects"]
+    retained = {
+        obj["id"]: obj for chunk in chunks for obj in json.loads(chunk)["objects"]
     }
 
-    assert relationship.to_stix2_object().id in retained_ids
-    assert cve.standard_id in retained_ids
+    assert relationship.to_stix2_object().id in retained
+    assert cve.standard_id in retained
+    assert retained[report_message.stix_entity.id]["object_refs"] == [cve.standard_id]

@@ -25,7 +25,9 @@ observable and the Europe Location, when those records exist in OpenCTI.
 - Names shorter than `ENRICH_RSS_MINIMUM_NAME_LENGTH` are ignored by default.
 - Existing target STIX IDs are reused; rerunning the connector does not create
   duplicate entities or relationships.
-- Generated relationships inherit the report's highest TLP marking.
+- Matched objects are added to the report's contents, where OpenCTI lists them
+  under Entities or Observables. The connector also emits the direct relationship,
+  which inherits the report's highest TLP marking.
 - The searchable entity catalog is cached for `ENRICH_RSS_CACHE_TTL_SECONDS`.
 
 The full article body can be populated first with the `report-article-fetcher`
