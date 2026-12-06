@@ -1,0 +1,23 @@
+opencti:
+  url: 'http://localhost:8080'
+  token: 'ChangeMe'
+
+connector:
+  type: 'INTERNAL_ENRICHMENT'
+  id: 'ae417d68-c25f-59c0-bfde-e8e285fcb4a0'
+  name: 'Enrich RSS'
+  scope: 'Report'
+  log_level: 'error'
+  auto: false
+  max_tlp: 'amber'
+
+enrich_rss:
+  require_rss_reference: true
+  # Existing OpenCTI objects whose names and aliases are matched.
+  entity_types: 'Attack-Pattern,Campaign,Course-Of-Action,Identity,Infrastructure,Intrusion-Set,Location,Malware,Threat-Actor,Tool,Vulnerability'
+  # Software observables cover products such as nginx.
+  observable_types: 'Software'
+  cache_ttl_seconds: 900
+  minimum_name_length: 3
+  max_matches: 50
+  relationship_type: 'related-to'

@@ -1,0 +1,21 @@
+version: '3'
+services:
+  connector-enrich-rss:
+    image: opencti/connector-enrich-rss:latest
+    environment:
+      - OPENCTI_URL=http://localhost
+      - OPENCTI_TOKEN=ChangeMe
+      # - CONNECTOR_ID=ae417d68-c25f-59c0-bfde-e8e285fcb4a0
+      # - CONNECTOR_NAME=Enrich RSS
+      # - CONNECTOR_SCOPE=Report
+      # - CONNECTOR_LOG_LEVEL=error
+      # - CONNECTOR_AUTO=false
+      # - CONNECTOR_MAX_TLP=amber
+      # - ENRICH_RSS_REQUIRE_RSS_REFERENCE=true
+      # - ENRICH_RSS_ENTITY_TYPES=Attack-Pattern,Campaign,Course-Of-Action,Identity,Infrastructure,Intrusion-Set,Location,Malware,Threat-Actor,Tool,Vulnerability
+      # - ENRICH_RSS_OBSERVABLE_TYPES=Software
+      # - ENRICH_RSS_CACHE_TTL_SECONDS=900
+      # - ENRICH_RSS_MINIMUM_NAME_LENGTH=3
+      # - ENRICH_RSS_MAX_MATCHES=50
+      # - ENRICH_RSS_RELATIONSHIP_TYPE=related-to
+    restart: always

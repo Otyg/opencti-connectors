@@ -1,0 +1,27 @@
+{
+  "title": "Enrich RSS Connector",
+  "slug": "enrich-rss",
+  "description": "Connector to enrich RSS-articles with relations to relevant entities",
+  "short_description": "Connector to enrich RSS-articles with relations to relevant entities",
+  "logo": null,
+  "use_cases": [
+    "Cyber Security"
+  ],
+  "solution_categories": [
+    "Threat Intelligence"
+  ],
+  "license_type": "Free",
+  "contact": "Otyg@users.noreply.github.com",
+  "verified": true,
+  "last_verified_date": null,
+  "playbook_supported": true,
+  "max_confidence_level": 50,
+  "support_version": ">=6.8.12",
+  "subscription_link": null,
+  "source_code": "https://github.com/Otyg/opencti-connectors/tree/master/internal-enrichment/enrich-rss",
+  "manager_supported": false,
+  "error_observability": false,
+  "container_version": "rolling",
+  "container_image": "opencti/connector-enrich-rss",
+  "container_type": "INTERNAL_ENRICHMENT"
+}
