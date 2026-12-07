@@ -11,4 +11,4 @@ connector:
 
 cpe:
   # base_url: 'https://services.nvd.nist.gov/rest/json/cpes/2.0'
-  api_key: 'ChangeMe' # Required
+  # api_key: 'ChangeMe' # Optional NVD API key

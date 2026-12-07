@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from cpe.connector import CPEConnector, NistApiError
+from pydantic import SecretStr
 
 
 def _connector() -> CPEConnector:
@@ -36,6 +37,46 @@ def mock_session(monkeypatch):
     session = MagicMock()
     monkeypatch.setattr("cpe.connector.requests.Session", lambda: session)
     return session
+
+
+@pytest.mark.parametrize(
+    "api_key, expected_key",
+    [(None, None), (SecretStr(""), None), (SecretStr("test-key"), "test-key")],
+)
+def test_request_api_key_header(mock_session, api_key, expected_key):
+    config = MagicMock()
+    config.cpe.api_key = api_key
+    connector = CPEConnector(config=config, helper=MagicMock())
+    mock_session.get.return_value = _response(200, payload={})
+
+    connector._get("https://example.test", "test")
+
+    headers = mock_session.get.call_args.kwargs["headers"]
+    assert headers.get("apiKey") == expected_key
+    if expected_key is None:
+        assert "apiKey" not in headers
+    assert headers["User-Agent"].startswith("OpenCTI-cpe-connector/")
+
+
+@pytest.mark.parametrize("method_name", ["_import_all", "_import_date"])
+def test_import_waits_between_request_params_and_first_page(monkeypatch, method_name):
+    connector = _connector()
+    connector.last_run = connector.current_run - 3600
+    events = []
+    connector._get_request_params = MagicMock(
+        side_effect=lambda url: events.append("parameters")
+        or {"totalResults": 1, "resultsPerPage": 1}
+    )
+    connector._get_cpe_list = MagicMock(side_effect=lambda url: events.append("page"))
+    connector._json_to_stix = MagicMock(return_value=[])
+    monkeypatch.setattr(
+        "cpe.connector.time.sleep", lambda seconds: events.append(seconds)
+    )
+    monkeypatch.setattr("cpe.connector.stix2.Bundle", MagicMock())
+
+    getattr(connector, method_name)("work-id")
+
+    assert events == ["parameters", 6, "page", 6]
 
 
 class TestNistApiErrors:

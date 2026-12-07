@@ -60,7 +60,8 @@
       "type": "string"
     },
     "CPE_API_KEY": {
-      "description": "API Key for the NIST NVD API.",
+      "default": null,
+      "description": "Optional API key for the NIST NVD API.",
       "format": "password",
       "type": "string",
       "writeOnly": true
@@ -68,8 +69,7 @@
   },
   "required": [
     "OPENCTI_URL",
-    "OPENCTI_TOKEN",
-    "CPE_API_KEY"
+    "OPENCTI_TOKEN"
   ],
   "additionalProperties": true
 }

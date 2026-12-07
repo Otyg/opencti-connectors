@@ -27,7 +27,11 @@ class CPEConnector:
         self.config = config
         self.helper = helper
         self.base_url = self.config.cpe.base_url
-        self.api_key = self.config.cpe.api_key.get_secret_value()
+        self.api_key = (
+            self.config.cpe.api_key.get_secret_value()
+            if self.config.cpe.api_key
+            else None
+        )
 
     def _get(self, api_url, context: str) -> dict:
         """
@@ -44,10 +48,9 @@ class CPEConnector:
             NistApiError: If the API does not answer with a 200
         """
         session = requests.Session()
-        headers = {
-            "apiKey": self.api_key,
-            "User-Agent": f"OpenCTI-cpe-connector/{APP_VERSION}",
-        }
+        headers = {"User-Agent": f"OpenCTI-cpe-connector/{APP_VERSION}"}
+        if self.api_key:
+            headers["apiKey"] = self.api_key
         retry_strategy = Retry(
             total=4, backoff_factor=6, status_forcelist=[429, 500, 502, 503, 504]
         )
@@ -257,6 +260,7 @@ class CPEConnector:
         if parameters["totalResults"] == 0:
             self.helper.log_info("No CPEs to import!")
             return
+        time.sleep(6)
         total_request = math.ceil(
             parameters["totalResults"] / parameters["resultsPerPage"]
         )
@@ -289,6 +293,7 @@ class CPEConnector:
         if parameters["totalResults"] == 0:
             self.helper.log_info("No CPEs to import!")
             return
+        time.sleep(6)
         total_request = math.ceil(
             parameters["totalResults"] / parameters["resultsPerPage"]
         )

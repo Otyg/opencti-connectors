@@ -37,7 +37,7 @@ This connector collects CPE data from the NVD, converts them to STIX 2.1 Softwar
 ### Requirements
 
 - OpenCTI Platform >= 5.12.9
-- NIST NVD API key ([Request an API Key](https://nvd.nist.gov/developers/request-an-api-key))
+- Optional NIST NVD API key ([Request an API Key](https://nvd.nist.gov/developers/request-an-api-key))
 
 ## Configuration variables
 
@@ -74,8 +74,8 @@ Configure the connector in `docker-compose.yml`:
       - CONNECTOR_SCOPE=software
       - CONNECTOR_LOG_LEVEL=info
       - CPE_BASE_URL=https://services.nvd.nist.gov/rest/json/cpes/2.0
-      - CPE_API_KEY=ChangeMe
-      - CPE_INTERVAL=6h
+      # - CPE_API_KEY=ChangeMe # Optional
+      - CONNECTOR_DURATION_PERIOD=PT6H
     restart: always
 ```
 
@@ -103,7 +103,7 @@ python3 main.py
 
 ## Usage
 
-The connector runs automatically at the interval defined by `CPE_INTERVAL`. To force an immediate run:
+The connector runs automatically at the interval defined by `CONNECTOR_DURATION_PERIOD`. To force an immediate run:
 
 **Data Management → Ingestion → Connectors**
 
@@ -190,8 +190,8 @@ Log output includes:
 
 ## Additional information
 
-- **API Key Required**: Request an API key at [NIST NVD Developers](https://nvd.nist.gov/developers/request-an-api-key)
-- **Rate Limits**: With an API key, you get higher rate limits; 6-second delays are built into the connector
+- **API Key Optional**: Omit `CPE_API_KEY` to use the API without a key, or request one at [NIST NVD Developers](https://nvd.nist.gov/developers/request-an-api-key)
+- **Rate Limits**: Without a key, NVD permits fewer requests; 6-second delays are built into the connector
 - **Large Dataset**: The full CPE dictionary contains 1M+ entries; initial sync takes significant time
 - **Interval Recommendation**: Minimum 6 hours between runs; NVD updates are not real-time
 - **120-Day Rule**: If connector hasn't run in >120 days, it performs a full resync

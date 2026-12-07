@@ -144,6 +144,23 @@ def _make_fake_settings(settings_dict: dict[str, Any]) -> ConnectorSettings:
     return FakeConnectorSettings()
 
 
+def test_api_key_is_optional() -> None:
+    settings = _make_fake_settings(
+        {"opencti": {"url": "http://localhost:8080", "token": "test-token"}}
+    )
+    assert settings.cpe.api_key is None
+
+
+def test_legacy_api_key_migrates_without_cpe_section() -> None:
+    settings_dict = {
+        "opencti": {"url": "http://localhost:8080", "token": "test-token"},
+        "nist": {"api_key": "legacy-nist-key"},
+    }
+    with pytest.warns(UserWarning, match="NIST_API_KEY.*deprecated.*CPE_API_KEY"):
+        settings = _make_fake_settings(settings_dict)
+    assert settings.cpe.api_key.get_secret_value() == "legacy-nist-key"
+
+
 def test_nist_api_key_deprecated_migrates_to_cpe_api_key() -> None:
     """
     When only NIST_API_KEY (nist.api_key) is set, a deprecation warning is emitted

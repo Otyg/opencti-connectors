@@ -43,8 +43,9 @@ class CpeConfig(BaseConfigModel):
         description="URL for the NIST NVD CPE API.",
         default="https://services.nvd.nist.gov/rest/json/cpes/2.0",
     )
-    api_key: SecretStr = Field(
-        description="API Key for the NIST NVD API.",
+    api_key: SecretStr | None = Field(
+        default=None,
+        description="Optional API key for the NIST NVD API.",
     )
 
 
@@ -68,7 +69,7 @@ class ConnectorSettings(BaseConnectorSettings):
         This is a workaround to keep the old config working while we migrate to `CONNECTOR_DURATION_PERIOD`.
         """
         connector_data: dict = data.get("connector", {})
-        cpe_data: dict = data.get("cpe", {})
+        cpe_data: dict = data.setdefault("cpe", {})
         nist_data: dict = data.get("nist", {})
         if interval := cpe_data.pop("interval", None):
             if connector_data.get("duration_period") is not None:
