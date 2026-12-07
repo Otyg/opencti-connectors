@@ -73,6 +73,33 @@ The default connector scope is `Report`. Automatic enrichment is disabled in the
 sample so it can be enabled deliberately after verifying match quality. A playbook can
 run `report-article-fetcher` followed by this connector for full-article matching.
 
+## Backfill existing RSS reports
+
+The separate one-off backfill queues reports created before it starts for the
+running Enrich RSS connector. It uses the same RSS reference signature as the
+connector and checks every visible report, including previously enriched reports:
+there is no reliable marker for reports that were processed without matches.
+Relationships use deterministic IDs, so rerunning does not create duplicates.
+
+Start the normal connector first, and use the same `OPENCTI_URL`, `OPENCTI_TOKEN`
+and `CONNECTOR_ID` configuration for the backfill. The token must be able to list
+reports and request enrichments. Preview before queueing:
+
+```shell
+docker compose run --rm --entrypoint python connector-enrich-rss backfill.py --dry-run
+docker compose run --rm --entrypoint python connector-enrich-rss backfill.py
+```
+
+For manual deployment, run `python src/backfill.py --dry-run` and then
+`python src/backfill.py` with the connector configuration. Use `--delay 1` to
+wait one second between enrichment requests (default: 0.1 seconds).
+
+The script reports requests queued, not completed enrichments. The normal connector
+applies its configured TLP limit and matching settings; monitor its logs and OpenCTI
+work queue for results. If the script stops on an API error, fix the error and rerun
+it; earlier requests may be queued again. Backfill does not fetch full article bodies:
+run the article fetcher first if those are needed.
+
 ## False positives and performance
 
 Name matching is intentionally deterministic and explainable; it is not contextual

@@ -69,16 +69,22 @@ def report_text(message: EnrichmentMessage) -> str:
     return "\n".join(html_to_text(value) for value in values if value)
 
 
-def is_rss_report(message: EnrichmentMessage) -> bool:
-    """Return whether the report has OpenCTI RSS ingestion's reference signature."""
-    entity = message.stix_entity
-    name = getattr(entity, "name", None)
-    references = getattr(entity, "external_references", None) or []
+def has_rss_reference(name: str | None, references: list[dict[str, Any]]) -> bool:
+    """Return whether references contain OpenCTI RSS ingestion's signature."""
     return any(
         reference.get("source_name") == name
         and str(reference.get("url", "")).lower().startswith(("http://", "https://"))
         and RSS_REFERENCE_DESCRIPTION.search(reference.get("description") or "")
         for reference in references
+    )
+
+
+def is_rss_report(message: EnrichmentMessage) -> bool:
+    """Return whether the report has OpenCTI RSS ingestion's reference signature."""
+    entity = message.stix_entity
+    return has_rss_reference(
+        getattr(entity, "name", None),
+        getattr(entity, "external_references", None) or [],
     )
 
 
